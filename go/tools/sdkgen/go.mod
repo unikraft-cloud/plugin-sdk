@@ -9,7 +9,7 @@ require (
 	gopkg.in/yaml.v3 v3.0.1
 	unikraft.com/x/kingkong v0.0.0-20260813113709-544c471e0bc9
 	unikraft.com/x/log v0.0.0-20261116145447-f4dbf6ae0056
-	unikraft.com/x/tools/openapi-gen v0.0.0-20261117160507-35065d37e424
+	unikraft.com/x/tools/openapi-gen v0.0.0-20261203164822-461279f2bdad
 	unikraft.com/x/version v0.0.0-20260811021335-23b51b9e5a8a
 )
 

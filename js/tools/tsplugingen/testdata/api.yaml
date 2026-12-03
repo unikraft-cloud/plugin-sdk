@@ -1,0 +1,93 @@
+openapi: 3.0.0
+info:
+  title: Example
+  version: 1.0.0
+tags:
+  - name: Example
+paths:
+  /file:
+    get:
+      operationId: ReadRawFile
+      tags:
+        - Example
+      parameters:
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The file's contents.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response'
+  /screenshot.png:
+    get:
+      operationId: GetScreenshotPNG
+      tags:
+        - Example
+      responses:
+        '200':
+          description: A PNG screenshot.
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response'
+  /screenshot.jpeg:
+    get:
+      operationId: GetScreenshotJPEG
+      tags:
+        - Example
+      parameters:
+        - name: quality
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: uint32
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: A JPEG screenshot.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response'
+components:
+  schemas:
+    Response:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+        message:
+          type: string

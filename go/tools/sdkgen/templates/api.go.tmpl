@@ -132,19 +132,10 @@ type {{ pascalcase $op.OperationID }}Opts struct {
 {{- end -}}
 {{- end -}}
 
-{{- /* A response that has content, but neither JSON nor an event stream, is
-       returned verbatim: bytes, not an envelope.  Ask for the media type the
-       spec names and hand the body back undecoded. */ -}}
-{{- $isRaw := false -}}
-{{- $rawAccept := "" -}}
-{{- if and $respBody (not $respSchema) (not $isSSE) -}}
-{{- range $ct := sortedContentTypes $respBody -}}
-{{- if not $isRaw -}}
-{{- $isRaw = true -}}
-{{- $rawAccept = $ct.Type -}}
-{{- end -}}
-{{- end -}}
-{{- end }}
+{{- /* A raw response is returned verbatim: bytes, not an envelope.  Ask for
+       its media type and hand the body back undecoded. */ -}}
+{{- $rawAccept := responseRawContentType $op -}}
+{{- $isRaw := ne $rawAccept "" }}
 
 {{- /* Determine request body type */ -}}
 {{- $hasBody := false -}}

@@ -55,7 +55,7 @@ TEMPLATES_HASH = $(shell $(SHA256) $(sort $(wildcard $(TEMPLATES)/* $(STATIC)/*)
 # still reports the published version as built from these sources.
 CONFIG_HASH    = $(shell printf '%s\n' "$(OPENAPI_GEN)" | $(SHA256) | cut -c1-64)
 
-.PHONY: all list clean generate build publish publish-all config check-plugins
+.PHONY: all list clean generate build publish publish-all config test check-plugins
 
 check-plugins:
 	@test -n "$(PLUGINS)" || { \
@@ -138,6 +138,13 @@ publish: build
 	  10) : ;; \
 	  *) exit $$rc ;; \
 	  esac
+
+## Generate testdata/api.yaml, compare it with its golden file, then compile it.
+## After an intended change, copy the generated file over the golden one.
+test:
+	$(MAKE) --no-print-directory generate PLUGIN=example SPEC=testdata/api.yaml
+	diff -u testdata/example.gen.ts "$(BUILD_ROOT)/example/src/api/example.gen.ts"
+	$(MAKE) --no-print-directory build PLUGIN=example SPEC=testdata/api.yaml
 
 ## Remove all build output.
 clean:

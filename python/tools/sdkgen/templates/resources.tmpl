@@ -87,11 +87,11 @@
 {{- range $op.Operation.Parameters }}{{ with .Value }}{{ if eq .In "header" }}{{ if and .Schema (not (.Schema.Value.Type.Is "string")) }}{{ $text = true }}{{ end }}{{ $types = printf "%s %s" $types (paramToPyType .) }}{{ end }}{{ end }}{{ end }}
 {{- with $op.PathItem }}{{ range .Parameters }}{{ with .Value }}{{ if eq .In "header" }}{{ if and .Schema (not (.Schema.Value.Type.Is "string")) }}{{ $text = true }}{{ end }}{{ $types = printf "%s %s" $types (paramToPyType .) }}{{ end }}{{ end }}{{ end }}{{ end }}
 {{- with requestJSONSchema $op.Operation }}{{ $types = printf "%s %s" $types (pyTypeRef .) }}{{ end }}
+{{- if responseRawContentType $op.Operation }}{{ $raw = true }}{{ end }}
 {{- $success := list }}
 {{- range $entry := sortedResponseCodes $op.Operation.Responses }}{{ if hasPrefix "2" $entry.Code }}{{ $success = append $success $entry }}{{ end }}{{ end }}
 {{- if not $success }}{{ range $entry := sortedResponseCodes $op.Operation.Responses }}{{ if eq $entry.Code "default" }}{{ $success = append $success $entry }}{{ end }}{{ end }}{{ end }}
 {{- range $entry := $success }}{{ with $entry.Ref }}{{ with .Value }}
-{{- if index .Content "application/octet-stream" }}{{ $raw = true }}{{ end }}
 {{- if index .Content "text/event-stream" }}{{ $sse = true }}{{ end }}
 {{- range $media, $content := .Content }}{{ if or (eq $media "application/json") (eq $media "text/event-stream") }}{{ with $content.Schema }}{{ $types = printf "%s %s" $types (pyTypeRef .) }}{{ end }}{{ end }}{{ end }}
 {{- end }}{{ end }}{{ end }}
@@ -236,6 +236,7 @@ class {{ pascalcase $tag }}Api:
 {{- $kinds := list -}}
 {{- $rets := list -}}
 {{- $none := false -}}
+{{- $raw := responseRawContentType $op -}}
 {{- range $entry := $success -}}
 {{- with $entry.Ref -}}{{- with .Value -}}
 {{- if not .Content -}}{{- $none = true -}}{{- end -}}
@@ -251,7 +252,7 @@ class {{ pascalcase $tag }}Api:
 {{- end -}}
 {{- $kinds = append $kinds $media -}}
 {{- $rets = append $rets (qualifyModels "models" (pyTypeRef $content.Schema)) -}}
-{{- else if eq $media "application/octet-stream" -}}
+{{- else if and $raw (eq $media $raw) -}}
 {{- $kinds = append $kinds $media -}}
 {{- else -}}
 {{- fail (printf "%s %s: the %s response is %s, which the templates cannot return" $.Method $.Path $entry.Code $media) -}}
@@ -271,11 +272,13 @@ class {{ pascalcase $tag }}Api:
 {{- fail (printf "%s %s: the success responses carry a payload and none, but a generated method decodes one shape only" $.Method $.Path) -}}
 {{- end -}}
 {{- /* A server-sent event stream yields each event parsed as its model,
-       through the transport's stream(). An `application/octet-stream` success
+       through the transport's stream(). responseRawContentType's media type
        is returned verbatim and unenveloped as a RawResponse, because its
-       status and headers (a 206 and its Content-Range) carry meaning. */ -}}
+       status and headers (a 206 and its Content-Range) carry meaning. request_bytes() asks for application/octet-stream unless
+       told otherwise. */ -}}
 {{- $sse := has "text/event-stream" $kinds -}}
-{{- $raw := has "application/octet-stream" $kinds -}}
+{{- $accept := "" -}}
+{{- if and $raw (ne $raw "application/octet-stream") -}}{{- $accept = $raw -}}{{- end -}}
 {{- $ret := "" -}}
 {{- with $rets -}}{{- $ret = first . -}}{{- end -}}
 {{- /* Header parameters become keyword arguments and are merged over the
@@ -364,8 +367,12 @@ class {{ pascalcase $tag }}Api:
         {{ pyDoc . "        " }}
 {{- end }}
 {{- end }}
-{{- if $hdrs }}
+{{- if $accept }}
+        request_headers: dict[str, str] = {"accept": {{ printf "%q" $accept }}, **(options.get("headers") or {})}
+{{- else if $hdrs }}
         request_headers: dict[str, str] = dict(options.get("headers") or {})
+{{- end }}
+{{- if or $hdrs $accept }}
         {{- range $hdrs }}
         {{- $value := pySafeName (snakecase .Name) }}
         {{- if not .Schema }}
