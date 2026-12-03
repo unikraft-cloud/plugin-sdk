@@ -27,9 +27,10 @@ CHANNEL     ?= prod-staging
 DIST_TAG     = $(if $(filter prod-stable,$(CHANNEL)),latest,next)
 
 # The generator follows the channel too.  A prod-stable build must not render
-# its plugins with staging's generator.
+# its plugins with staging's generator.  The module proxy can answer a branch
+# with a commit from hours ago, so the branch is resolved from git directly.
 OPENAPI_GEN_MOD      = unikraft.com/x/tools/openapi-gen
-OPENAPI_GEN_REVISION = $(eval OPENAPI_GEN_REVISION := $(shell $(GO) list -m -f '{{.Version}}' $(OPENAPI_GEN_MOD)@$(CHANNEL) 2>/dev/null))$(OPENAPI_GEN_REVISION)
+OPENAPI_GEN_REVISION = $(eval OPENAPI_GEN_REVISION := $(shell GOPROXY=direct $(GO) list -m -f '{{.Version}}' $(OPENAPI_GEN_MOD)@$(CHANNEL) 2>/dev/null))$(OPENAPI_GEN_REVISION)
 OPENAPI_GEN ?= $(GO) run $(OPENAPI_GEN_MOD)@$(OPENAPI_GEN_REVISION)
 
 PUBLISH_FLAGS ?=
