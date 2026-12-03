@@ -89,10 +89,11 @@ export * as models from "./models.gen.js";
 {{- end -}}
 {{- /* A method makes one transport call, and each call decodes one media
        type. A media type without a schema still has a body, so it is unknown,
-       not void. */ -}}
+       not void. responseRawContentType's media type is returned as bytes. */ -}}
 {{- $ret := "void" -}}
 {{- $rets := list -}}
 {{- $kinds := list -}}
+{{- $raw := responseRawContentType $op -}}
 {{- range $entry := $success -}}
 {{- with $entry.Ref -}}{{- with .Value -}}{{- if .Content -}}
 {{- $handled := false -}}
@@ -106,8 +107,8 @@ export * as models from "./models.gen.js";
 {{- $type := "unknown" -}}{{- with .Schema -}}{{- $type = qualifyModels "models" (tsTypeRef .) -}}{{- end -}}
 {{- $rets = append $rets $type -}}
 {{- end -}}
-{{- with index .Content "application/octet-stream" -}}
-{{- $handled = true -}}{{- $kinds = append $kinds "application/octet-stream" -}}{{- $rets = append $rets "Uint8Array" -}}
+{{- if and $raw (index .Content $raw) -}}
+{{- $handled = true -}}{{- $kinds = append $kinds $raw -}}{{- $rets = append $rets "Uint8Array" -}}
 {{- end -}}
 {{- if not $handled -}}
 {{- fail (printf "%s %s: the %s response has no media type that the templates can return" $po.Method $po.Path $entry.Code) -}}
@@ -120,7 +121,9 @@ export * as models from "./models.gen.js";
 {{- end -}}
 {{- with uniq $rets -}}{{- $ret = join " | " . -}}{{- end -}}
 {{- $sse := has "text/event-stream" $kinds -}}
-{{- $oct := has "application/octet-stream" $kinds -}}
+{{- /* bytes() asks for application/octet-stream unless told otherwise. */ -}}
+{{- $accept := "" -}}
+{{- if and $raw (ne $raw "application/octet-stream") -}}{{- $accept = $raw -}}{{- end -}}
 {{- $bodyRef := requestJSONSchema $op -}}
 {{- $bodyReq := requestBodyRequired $op -}}
 {{- if and $op.RequestBody (not $bodyRef) -}}
@@ -209,7 +212,7 @@ export * as models from "./models.gen.js";
     params: CallOptions = {},
     {{- end }}
   ): {{ if $sse }}AsyncGenerator<{{ $ret }}, void, void>{{ else }}Promise<{{ $ret }}>{{ end }} {
-    return this.transport.{{ if $sse }}stream<{{ $ret }}>{{ else if $oct }}bytes{{ else }}request<{{ $ret }}>{{ end }}(
+    return this.transport.{{ if $sse }}stream<{{ $ret }}>{{ else if $raw }}bytes{{ else }}request<{{ $ret }}>{{ end }}(
       {
         method: "{{ .Method }}",
         path: `{{ $path }}`,
@@ -224,10 +227,13 @@ export * as models from "./models.gen.js";
         body: params.body,
         {{- end }}
       },
-      {{- if $header }}
+      {{- if or $header $accept }}
       {
         ...params,
         headers: {
+          {{- with $accept }}
+          accept: {{ toJson . }},
+          {{- end }}
           {{- range $header }}
           ...(params[{{ toJson .Name }}] !== undefined ? { {{ toJson .Name }}: String(params[{{ toJson .Name }}]) } : {}),
           {{- end }}
