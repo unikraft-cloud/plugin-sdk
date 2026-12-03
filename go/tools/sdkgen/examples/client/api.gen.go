@@ -114,6 +114,34 @@ func (c *Client) GetWidget(ctx context.Context, instance platform.Instance, id s
 	return resp, nil
 }
 
+// GetWidgetIcon
+//
+// The response is returned verbatim as image/png, not enveloped: read it
+// with RawBody, or from the body of Raw. Data is always nil.
+//
+// It targets the widgets plugin running on the given instance,
+// reached through the instance's authenticated plugin endpoint
+// (<endpoint>/v1/instances/<uuid>/plugins/<plugin>).
+func (c *Client) GetWidgetIcon(ctx context.Context, instance platform.Instance, id string, opts ...Option) (*Response[any], error) {
+	pathParams := map[string]string{
+		"id": fmt.Sprintf("%v", id),
+	}
+	opPath := buildPath("/widgets/{id}/icon.png", pathParams)
+
+	q := url.Values{}
+	if len(q) > 0 {
+		opPath = opPath + "?" + q.Encode()
+	}
+
+	var bodyReader io.Reader
+
+	resp := &Response[any]{}
+	if err := doRawRequest(ctx, c, instance, "GET", opPath, "image/png", bodyReader, resp, opts...); err != nil {
+		return resp, err
+	}
+	return resp, nil
+}
+
 // ListWidgetsOpts contains optional parameters for ListWidgets.
 type ListWidgetsOpts struct {
 	Limit *int
@@ -143,6 +171,34 @@ func (c *Client) ListWidgets(ctx context.Context, instance platform.Instance, pa
 
 	resp := &Response[ListWidgetsResponseData]{}
 	if err := doRequest(ctx, c, instance, "GET", opPath, bodyReader, resp, opts...); err != nil {
+		return resp, err
+	}
+	return resp, nil
+}
+
+// PatchWidget
+//
+// The payload is the Data member of the returned envelope, which is also
+// returned on error so its status, message and per-object errors can be read.
+//
+// It targets the widgets plugin running on the given instance,
+// reached through the instance's authenticated plugin endpoint
+// (<endpoint>/v1/instances/<uuid>/plugins/<plugin>).
+func (c *Client) PatchWidget(ctx context.Context, instance platform.Instance, id string, opts ...Option) (*Response[GetWidgetResponseData], error) {
+	pathParams := map[string]string{
+		"id": fmt.Sprintf("%v", id),
+	}
+	opPath := buildPath("/widgets/{id}", pathParams)
+
+	q := url.Values{}
+	if len(q) > 0 {
+		opPath = opPath + "?" + q.Encode()
+	}
+
+	var bodyReader io.Reader
+
+	resp := &Response[GetWidgetResponseData]{}
+	if err := doRequest(ctx, c, instance, "PATCH", opPath, bodyReader, resp, opts...); err != nil {
 		return resp, err
 	}
 	return resp, nil
