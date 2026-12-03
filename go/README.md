@@ -179,6 +179,9 @@ The engine is built with `gin.New()` in release mode, with
 `HandleMethodNotAllowed` enabled and unknown JSON fields rejected
 (`gin.EnableJsonDecoderDisallowUnknownFields`), so generated types are strict to
 implement against.
+`ContextWithFallback` is also enabled, so a handler can pass `g` where it needs the request context, with its values.
+Use `g` only while the handler runs: it ends when the client goes away or when the server starts to stop, and gin reuses it for later requests.
+For work that must run after the response, use `context.WithoutCancel(g.Request.Context())`.
 
 ### Default middleware
 
@@ -356,7 +359,7 @@ The four standard global flags as an embeddable kong struct: `APIFd`
 | `func NewConfigResolver[C any](raw []byte) (kong.Resolver, bool)` | Build the kong resolver for a custom grammar |
 
 Every request context descends from the base context, so these work inside
-handlers via `g.Request.Context()`.
+handlers with `g` or `g.Request.Context()`.
 
 ### Response helpers
 
