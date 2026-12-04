@@ -323,6 +323,7 @@ func newEngine(ctx context.Context, s *settings) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 
 	engine := gin.New()
+	engine.ContextWithFallback = true // A handler can pass g as the request context.
 	engine.HandleMethodNotAllowed = true
 
 	// Mirror unikraft.com/x/router: reject unknown JSON fields so the API is
