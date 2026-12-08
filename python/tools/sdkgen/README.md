@@ -126,6 +126,7 @@ make plugin-sandbox     # generate one plugin and build its wheel
 make check PLUGIN=sandbox   # build, then import and type-check the wheel
 make all                # every plugin
 make publish-all        # publish everything that is not on PyPI yet
+make test               # check testdata/api.yaml against its golden file, and type-check it
 ```
 
 The build writes its output to `.build/<PLUGIN>`, which git ignores, with the

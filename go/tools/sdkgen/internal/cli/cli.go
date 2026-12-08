@@ -57,7 +57,6 @@ type PluginSdkgenCLI struct {
 	EmitGoMod          bool   `name:"emit-go-mod" help:"Also write a go.mod, making the output a self-contained module (always on for --format=proxy)." yaml:"-" json:"-"`
 	GoVersion          string `name:"go-version" help:"go directive written into the generated go.mod (default: pinned)." placeholder:"version" yaml:"-" json:"-"`
 	PlatformSDKVersion string `name:"platform-sdk-version" help:"Version of unikraft.com/cloud/sdk required by the generated go.mod (default: pinned)." placeholder:"version" yaml:"-" json:"-"`
-	JSONVersion        string `name:"json-version" help:"Version of github.com/go-json-experiment/json required by the generated go.mod (default: pinned)." placeholder:"version" yaml:"-" json:"-"`
 
 	// Version, reported in the generated client's User-Agent and, for
 	// --format=proxy, published as.
@@ -113,9 +112,12 @@ func NewRootCmd(ctx context.Context, stdin io.Reader, stdout, stderr io.Writer) 
 		level = log.InfoLevel
 	}
 
-	cli.Context = log.WithLogger(
-		cli.Context, log.New(stdout, cli.LogType, level),
-	)
+	logger, _ := log.New(cli.Context, log.Config{
+		Sink:  stdout,
+		Type:  cli.LogType,
+		Level: level,
+	})
+	cli.Context = log.WithLogger(cli.Context, logger)
 
 	//nolint:contextcheck // logger context is initialized above and intentionally reused.
 	log.G(cli.Context).

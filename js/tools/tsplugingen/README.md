@@ -79,6 +79,7 @@ make list               # list the plugins that have a compiled specification
 make plugin-sandbox     # generate and build one plugin
 make all                # every plugin
 make publish-all        # publish everything that is not on npm yet
+make test               # check testdata/api.yaml against its golden file, and compile it
 ```
 
 The build writes its output to `.build/<PLUGIN>/dist`, which git ignores.

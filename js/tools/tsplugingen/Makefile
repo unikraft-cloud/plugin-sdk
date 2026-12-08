@@ -27,9 +27,10 @@ CHANNEL     ?= prod-staging
 DIST_TAG     = $(if $(filter prod-stable,$(CHANNEL)),latest,next)
 
 # The generator follows the channel too.  A prod-stable build must not render
-# its plugins with staging's generator.
+# its plugins with staging's generator.  The module proxy can answer a branch
+# with a commit from hours ago, so the branch is resolved from git directly.
 OPENAPI_GEN_MOD      = unikraft.com/x/tools/openapi-gen
-OPENAPI_GEN_REVISION = $(eval OPENAPI_GEN_REVISION := $(shell $(GO) list -m -f '{{.Version}}' $(OPENAPI_GEN_MOD)@$(CHANNEL) 2>/dev/null))$(OPENAPI_GEN_REVISION)
+OPENAPI_GEN_REVISION = $(eval OPENAPI_GEN_REVISION := $(shell GOPROXY=direct $(GO) list -m -f '{{.Version}}' $(OPENAPI_GEN_MOD)@$(CHANNEL) 2>/dev/null))$(OPENAPI_GEN_REVISION)
 OPENAPI_GEN ?= $(GO) run $(OPENAPI_GEN_MOD)@$(OPENAPI_GEN_REVISION)
 
 PUBLISH_FLAGS ?=
@@ -55,7 +56,7 @@ TEMPLATES_HASH = $(shell $(SHA256) $(sort $(wildcard $(TEMPLATES)/* $(STATIC)/*)
 # still reports the published version as built from these sources.
 CONFIG_HASH    = $(shell printf '%s\n' "$(OPENAPI_GEN)" | $(SHA256) | cut -c1-64)
 
-.PHONY: all list clean generate build publish publish-all config check-plugins
+.PHONY: all list clean generate build publish publish-all config test check-plugins
 
 check-plugins:
 	@test -n "$(PLUGINS)" || { \
@@ -138,6 +139,13 @@ publish: build
 	  10) : ;; \
 	  *) exit $$rc ;; \
 	  esac
+
+## Generate testdata/api.yaml, compare it with its golden file, then compile it.
+## After an intended change, copy the generated file over the golden one.
+test:
+	$(MAKE) --no-print-directory generate PLUGIN=example SPEC=testdata/api.yaml
+	diff -u testdata/example.gen.ts "$(BUILD_ROOT)/example/src/api/example.gen.ts"
+	$(MAKE) --no-print-directory build PLUGIN=example SPEC=testdata/api.yaml
 
 ## Remove all build output.
 clean:

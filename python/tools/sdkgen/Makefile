@@ -29,9 +29,10 @@ export CURL PYTHON
 CHANNEL     ?= prod-staging
 
 # The generator follows the channel.  A prod-stable build must not render its
-# plugins with staging's generator.
+# plugins with staging's generator.  The module proxy can answer a branch with
+# a commit from hours ago, so the branch is resolved from git directly.
 OPENAPI_GEN_MOD      = unikraft.com/x/tools/openapi-gen
-OPENAPI_GEN_REVISION = $(eval OPENAPI_GEN_REVISION := $(shell $(GO) list -m -f '{{.Version}}' $(OPENAPI_GEN_MOD)@$(CHANNEL) 2>/dev/null))$(OPENAPI_GEN_REVISION)
+OPENAPI_GEN_REVISION = $(eval OPENAPI_GEN_REVISION := $(shell GOPROXY=direct $(GO) list -m -f '{{.Version}}' $(OPENAPI_GEN_MOD)@$(CHANNEL) 2>/dev/null))$(OPENAPI_GEN_REVISION)
 OPENAPI_GEN ?= $(GO) run $(OPENAPI_GEN_MOD)@$(OPENAPI_GEN_REVISION)
 
 # The oldest unikraft-cloud whose ApiClient is a transport for the generated
@@ -81,7 +82,7 @@ TEMPLATES_HASH = $(shell out=$$({ echo templates && $(call hash_tree,$(TEMPLATES
 OPENAPI_GEN_ID = $(if $(filter file,$(origin OPENAPI_GEN)),$(OPENAPI_GEN_MOD)@$(OPENAPI_GEN_REVISION),$(OPENAPI_GEN))
 CONFIG_HASH    = $(shell printf '%s\n%s\n' "$(SDK_MIN)" "$(OPENAPI_GEN_ID)" | $(SHA256) | cut -c1-64)
 
-.PHONY: all list clean generate build check publish publish-all config check-plugins
+.PHONY: all list clean generate build check publish publish-all config test check-plugins
 
 check-plugins:
 	@test -n "$(PLUGINS)" || { \
@@ -175,6 +176,13 @@ publish: check
 	  12) $(UV) publish $(PUBLISH_FLAGS) "$(BUILD)"/dist/*.whl ;; \
 	  *) exit $$rc ;; \
 	  esac
+
+## Generate testdata/api.yaml, compare it with its golden file, then type-check it.
+## After an intended change, copy the generated file over the golden one.
+test:
+	$(MAKE) --no-print-directory generate PLUGIN=example SPEC=testdata/api.yaml
+	diff -u testdata/example_gen.py "$(BUILD_ROOT)/example/src/unikraft_cloud_plugin_example_api/example_gen.py"
+	$(MAKE) --no-print-directory check PLUGIN=example SPEC=testdata/api.yaml
 
 ## Remove all build output.
 clean:
