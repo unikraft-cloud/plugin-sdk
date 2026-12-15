@@ -73,8 +73,8 @@ func main() {
 
 That is the entire plugin. `pluginsdk.Main`:
 
-1. parses the command line (`--api_fd`, `--api-addr`, `--log-level`,
-   `--log-type`, `--greeting`),
+1. parses the command line (`--api_fd`, `--api-addr`, `--services`,
+   `--log-level`, `--log-type`, `--greeting`),
 2. reads and decodes the JSON `config` from `STDIN` into `Config`,
 3. configures logging and runs the optional `Setup` hook,
 4. adopts the `--api_fd` socket,
@@ -344,9 +344,10 @@ drains instantly, so that race is usually lost.
 
 ### `type Options`
 
-The four standard global flags as an embeddable kong struct: `APIFd`
-(`--api_fd`), `APIAddr` (`--api-addr`), `LogLevel` (`--log-level`), `LogType`
-(`--log-type`). Embed it in your own command grammar ([§7](#advanced-usage)).
+The five standard global flags as an embeddable kong struct: `APIFd`
+(`--api_fd`), `APIAddr` (`--api-addr`), `Services` (`--services`), `LogLevel`
+(`--log-level`), `LogType` (`--log-type`). Embed it in your own command grammar
+([§7](#advanced-usage)).
 
 ### Context & config helpers
 
@@ -399,7 +400,7 @@ from the subcommand's `Run`:
 
 ```go
 type CLI struct {
-	pluginsdk.Options // --api_fd, --api-addr, --log-level, --log-type
+	pluginsdk.Options // --api_fd, --api-addr, --services, --log-level, --log-type
 
 	Config Config `embed:""`
 
