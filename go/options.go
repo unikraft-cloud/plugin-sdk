@@ -30,6 +30,10 @@ type Options struct {
 	// platform socket, for example ":8080".
 	APIAddr string `name:"api-addr" env:"API_ADDR" help:"TCP address to listen on (local development)." placeholder:"addr" group:"flag-global"`
 
+	// Services lists the services that the plugin publishes, as protocol:port,
+	// for example tcp:4443.  The platform passes it to a plugin with services.
+	Services []string `name:"services" help:"Services that the plugin publishes, as protocol:port (set by the platform)." placeholder:"proto:port" group:"flag-global"`
+
 	// LogLevel sets the logging verbosity.
 	LogLevel log.Level `name:"log-level" env:"LOG_LEVEL" help:"Set the logging level." enum:"trace,debug,info,warn,error,fatal" placeholder:"level" default:"info" group:"flag-global"`
 
