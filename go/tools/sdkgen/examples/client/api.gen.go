@@ -25,6 +25,11 @@ var (
 	_ platform.Instance
 )
 
+// CreateWidgetOpts contains optional parameters for CreateWidget.
+type CreateWidgetOpts struct {
+	IdempotencyKey *string
+}
+
 // CreateWidget
 //
 // The payload is the Data member of the returned envelope, which is also
@@ -33,13 +38,16 @@ var (
 // It targets the widgets plugin running on the given instance,
 // reached through the instance's authenticated plugin endpoint
 // (<endpoint>/v1/instances/<uuid>/plugins/<plugin>).
-func (c *Client) CreateWidget(ctx context.Context, instance platform.Instance, body *CreateWidgetRequest, opts ...Option) (*Response[CreateWidgetResponseData], error) {
+func (c *Client) CreateWidget(ctx context.Context, instance platform.Instance, body *CreateWidgetRequest, params *CreateWidgetOpts, opts ...Option) (*Response[CreateWidgetResponseData], error) {
 	pathParams := map[string]string{}
 	opPath := buildPath("/widgets", pathParams)
 
 	q := url.Values{}
 	if len(q) > 0 {
 		opPath = opPath + "?" + q.Encode()
+	}
+	if params != nil && params.IdempotencyKey != nil {
+		opts = append(opts, WithHeader("idempotency-key", formatHeaderValue(*params.IdempotencyKey)))
 	}
 
 	var bodyReader io.Reader
@@ -176,6 +184,11 @@ func (c *Client) ListWidgets(ctx context.Context, instance platform.Instance, pa
 	return resp, nil
 }
 
+// PatchWidgetOpts contains optional parameters for PatchWidget.
+type PatchWidgetOpts struct {
+	IfMatch *string
+}
+
 // PatchWidget
 //
 // The payload is the Data member of the returned envelope, which is also
@@ -184,7 +197,7 @@ func (c *Client) ListWidgets(ctx context.Context, instance platform.Instance, pa
 // It targets the widgets plugin running on the given instance,
 // reached through the instance's authenticated plugin endpoint
 // (<endpoint>/v1/instances/<uuid>/plugins/<plugin>).
-func (c *Client) PatchWidget(ctx context.Context, instance platform.Instance, id string, opts ...Option) (*Response[GetWidgetResponseData], error) {
+func (c *Client) PatchWidget(ctx context.Context, instance platform.Instance, id string, params *PatchWidgetOpts, opts ...Option) (*Response[GetWidgetResponseData], error) {
 	pathParams := map[string]string{
 		"id": fmt.Sprintf("%v", id),
 	}
@@ -194,6 +207,9 @@ func (c *Client) PatchWidget(ctx context.Context, instance platform.Instance, id
 	if len(q) > 0 {
 		opPath = opPath + "?" + q.Encode()
 	}
+	if params != nil && params.IfMatch != nil {
+		opts = append(opts, WithHeader("if-match", formatHeaderValue(*params.IfMatch)))
+	}
 
 	var bodyReader io.Reader
 
@@ -202,6 +218,40 @@ func (c *Client) PatchWidget(ctx context.Context, instance platform.Instance, id
 		return resp, err
 	}
 	return resp, nil
+}
+
+// RestartWidget
+//
+// The payload is the Data member of the returned envelope, which is also
+// returned on error so its status, message and per-object errors can be read.
+//
+// It targets the widgets plugin running on the given instance,
+// reached through the instance's authenticated plugin endpoint
+// (<endpoint>/v1/instances/<uuid>/plugins/<plugin>).
+func (c *Client) RestartWidget(ctx context.Context, instance platform.Instance, id string, xTenant string, opts ...Option) (*Response[GetWidgetResponseData], error) {
+	pathParams := map[string]string{
+		"id": fmt.Sprintf("%v", id),
+	}
+	opPath := buildPath("/widgets/{id}/restart", pathParams)
+
+	q := url.Values{}
+	if len(q) > 0 {
+		opPath = opPath + "?" + q.Encode()
+	}
+	opts = append(opts, WithHeader("x-tenant", formatHeaderValue(xTenant)))
+
+	var bodyReader io.Reader
+
+	resp := &Response[GetWidgetResponseData]{}
+	if err := doRequest(ctx, c, instance, "POST", opPath, bodyReader, resp, opts...); err != nil {
+		return resp, err
+	}
+	return resp, nil
+}
+
+// WatchWidgetOpts contains optional parameters for WatchWidget.
+type WatchWidgetOpts struct {
+	LastEventId *string
 }
 
 // WatchWidget
@@ -214,7 +264,7 @@ func (c *Client) PatchWidget(ctx context.Context, instance platform.Instance, id
 // It targets the widgets plugin running on the given instance,
 // reached through the instance's authenticated plugin endpoint
 // (<endpoint>/v1/instances/<uuid>/plugins/<plugin>).
-func (c *Client) WatchWidget(ctx context.Context, instance platform.Instance, id string, opts ...Option) (<-chan *Widget, error) {
+func (c *Client) WatchWidget(ctx context.Context, instance platform.Instance, id string, params *WatchWidgetOpts, opts ...Option) (<-chan *Widget, error) {
 	pathParams := map[string]string{
 		"id": fmt.Sprintf("%v", id),
 	}
@@ -223,6 +273,9 @@ func (c *Client) WatchWidget(ctx context.Context, instance platform.Instance, id
 	q := url.Values{}
 	if len(q) > 0 {
 		opPath = opPath + "?" + q.Encode()
+	}
+	if params != nil && params.LastEventId != nil {
+		opts = append(opts, WithHeader("last-event-id", formatHeaderValue(*params.LastEventId)))
 	}
 
 	var bodyReader io.Reader
