@@ -5,6 +5,7 @@ package widgets
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -103,12 +104,19 @@ func NewClient(opts ...platform.ClientOption) *Client {
 		endpoint = platform.EndpointForMetro(platform.DefaultMetro)
 	}
 
+	httpClient := &http.Client{Timeout: DefaultTimeout}
+	if copts.AllowInsecure() {
+		transport := http.DefaultTransport.(*http.Transport).Clone()
+		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
+		httpClient.Transport = transport
+	}
+
 	return &Client{
 		endpoint:   endpoint,
 		token:      token,
 		userAgent:  userAgent,
 		pluginName: PluginName,
-		httpClient: &http.Client{Timeout: DefaultTimeout},
+		httpClient: httpClient,
 	}
 }
 
