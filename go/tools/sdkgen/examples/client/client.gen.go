@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"unikraft.com/cloud/sdk/pkg/httpclient"
 	"unikraft.com/cloud/sdk/platform"
 )
 
@@ -104,11 +105,20 @@ func NewClient(opts ...platform.ClientOption) *Client {
 		endpoint = platform.EndpointForMetro(platform.DefaultMetro)
 	}
 
-	httpClient := &http.Client{Timeout: DefaultTimeout}
-	if copts.AllowInsecure() {
-		transport := http.DefaultTransport.(*http.Transport).Clone()
-		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
-		httpClient.Transport = transport
+	// As in platform.NewClient, an explicit HTTP client wins over AllowInsecure.
+	var httpClient *http.Client
+	switch c := copts.HTTPClient().(type) {
+	case nil:
+		httpClient = &http.Client{Timeout: DefaultTimeout}
+		if copts.AllowInsecure() {
+			transport := http.DefaultTransport.(*http.Transport).Clone()
+			transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
+			httpClient.Transport = transport
+		}
+	case *http.Client:
+		httpClient = c
+	default:
+		httpClient = &http.Client{Transport: doerTransport{c}, Timeout: DefaultTimeout}
 	}
 
 	return &Client{
@@ -118,6 +128,16 @@ func NewClient(opts ...platform.ClientOption) *Client {
 		pluginName: PluginName,
 		httpClient: httpClient,
 	}
+}
+
+// doerTransport sends the requests of an *http.Client through a platform HTTP
+// client that is not one itself.
+type doerTransport struct {
+	client httpclient.HTTPClient
+}
+
+func (t doerTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	return t.client.Do(req)
 }
 
 // Option overrides part of a Client's configuration for a single API call.
