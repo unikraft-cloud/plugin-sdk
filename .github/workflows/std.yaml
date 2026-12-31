@@ -12,4 +12,7 @@ on:
 
 jobs:
   go:
+    permissions:
+      contents: read
+      id-token: write
     uses: unikraft-cloud/x/.github/workflows/std.yaml@prod-staging
