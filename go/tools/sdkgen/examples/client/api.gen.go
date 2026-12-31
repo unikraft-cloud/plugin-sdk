@@ -249,6 +249,48 @@ func (c *Client) RestartWidget(ctx context.Context, instance platform.Instance, 
 	return resp, nil
 }
 
+// TailWidgetOpts contains optional parameters for TailWidget.
+type TailWidgetOpts struct {
+	LastEventId *string
+	Tail        *int32
+}
+
+// TailWidget
+//
+// The response is streamed as Server-Sent Events (SSE). The returned channel
+// emits decoded frames and is closed when the stream ends or ctx is cancelled.
+// A plugin that cannot start the stream answers with a response envelope
+// instead, which is returned as the error.
+//
+// It targets the widgets plugin running on the given instance,
+// reached through the instance's authenticated plugin endpoint
+// (<endpoint>/v1/instances/<uuid>/plugins/<plugin>).
+func (c *Client) TailWidget(ctx context.Context, instance platform.Instance, id string, params *TailWidgetOpts, opts ...Option) (<-chan *Widget, error) {
+	pathParams := map[string]string{
+		"id": fmt.Sprintf("%v", id),
+	}
+	opPath := buildPath("/widgets/{id}/logs", pathParams)
+
+	q := url.Values{}
+	if params != nil && params.Tail != nil {
+		addQueryParam(q, "tail", *params.Tail)
+	}
+	if len(q) > 0 {
+		opPath = opPath + "?" + q.Encode()
+	}
+	if params != nil && params.LastEventId != nil {
+		opts = append(opts, WithHeader("last-event-id", formatHeaderValue(*params.LastEventId)))
+	}
+
+	var bodyReader io.Reader
+
+	resp := &Response[Widget]{}
+	if err := doStream(ctx, c, instance, "GET", opPath, bodyReader, resp, opts...); err != nil {
+		return nil, err
+	}
+	return resp.Events()
+}
+
 // WatchWidgetOpts contains optional parameters for WatchWidget.
 type WatchWidgetOpts struct {
 	LastEventId *string

@@ -252,5 +252,48 @@ func (m Widget) MarshalJSON() ([]byte, error) {
 	return jsonv2.Marshal((Alias)(m))
 }
 
+// WidgetState defines the WidgetState enum type.
+type WidgetState string
+
+const (
+	WidgetStateReady  WidgetState = "ready"
+	WidgetStateBroken WidgetState = "broken"
+)
+
+// WidgetStatus defines the WidgetStatus type.
+type WidgetStatus struct {
+	State    WidgetState        `json:"state"`
+	Reason   WidgetStatusReason `json:"reason"`
+	BrokenAt time.Time          `json:"broken_at"`
+	Note     string             `json:"note"`
+	FixedAt  *time.Time         `json:"fixed_at,omitempty"`
+
+	// AdditionalProperties captures any JSON object members that do not map to
+	// an explicit field above.
+	AdditionalProperties map[string]jsontext.Value `json:",embed"`
+}
+
+// UnmarshalJSON delegates to encoding/json/v2 so that AdditionalProperties
+// (tagged `json:",embed"`) is populated with any unknown object members.
+func (m *WidgetStatus) UnmarshalJSON(data []byte) error {
+	type Alias WidgetStatus
+	return jsonv2.Unmarshal(data, (*Alias)(m))
+}
+
+// MarshalJSON delegates to encoding/json/v2 so that AdditionalProperties
+// (tagged `json:",embed"`) is flattened into the parent JSON object.
+func (m WidgetStatus) MarshalJSON() ([]byte, error) {
+	type Alias WidgetStatus
+	return jsonv2.Marshal((Alias)(m))
+}
+
+// WidgetStatusReason defines the WidgetStatusReason enum type.
+type WidgetStatusReason string
+
+const (
+	WidgetStatusReasonWorn    WidgetStatusReason = "worn"
+	WidgetStatusReasonDropped WidgetStatusReason = "dropped"
+)
+
 // JSON is a raw JSON value.
 type JSON = json.RawMessage
