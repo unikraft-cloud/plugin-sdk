@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   bump-go:
+    permissions:
+      contents: read
+      id-token: write
     uses: unikraft-cloud/x/.github/workflows/bump-go.yaml@prod-staging
-    secrets:
-      gh_pat: ${{ secrets.GH_PAT }}
